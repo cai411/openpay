@@ -1,0 +1,28 @@
+# Gradle and Kotlin build outputs
+.gradle/
+.kotlin/
+build/
+**/build/
+
+# Local toolchains, debug signing material and machine-specific settings
+.lumen-toolchain/
+.openpay-toolchain/
+local.properties
+*.jks
+*.keystore
+.env
+
+# IDE and OS files
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Build artifacts should not be committed to source control
+*.apk
+*.aab

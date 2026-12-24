@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "2026.12-sample.2",
+  "kinds": [
+    { "id": "credit", "displayName": "信用卡", "order": 10 },
+    { "id": "debit", "displayName": "借记卡", "order": 20 },
+    { "id": "prepaid", "displayName": "预付卡", "order": 30 },
+    { "id": "virtual", "displayName": "虚拟卡", "order": 40 }
+  ],
+  "schemes": [
+    {
+      "id": "visa",
+      "displayName": "Visa",
+      "badgeText": "VISA",
+      "lengths": [13, 16, 19],
+      "luhnRequired": true,
+      "cvvLength": 3
+    },
+    {
+      "id": "mastercard",
+      "displayName": "Mastercard",
+      "badgeText": "MC",
+      "lengths": [16],
+      "luhnRequired": true,
+      "cvvLength": 3
+    },
+    {
+      "id": "unionpay",
+      "displayName": "中国银联",
+      "badgeText": "银联",
+      "lengths": [16, 19],
+      "luhnRequired": true,
+      "cvvLength": 3
+    },
+    {
+      "id": "amex",
+      "displayName": "American Express",
+      "badgeText": "AMEX",
+      "lengths": [15],
+      "luhnRequired": true,
+      "cvvLength": 4
+    }
+  ],
+  "issuers": [
+    {
+      "id": "gate",
+      "displayName": "Gate 虚拟卡",
+      "aliases": ["Gate", "Gate.io"],
+      "notes": "示例发卡行条目，用于展示发卡行专属名称与主题解析。"
+    }
+  ],
+  "binRules": [
+    {
+      "id": "scheme-visa",
+      "priority": 10,
+      "schemeId": "visa",
+      "kindId": "credit",
+      "issuerId": null,
+      "lengths": [13, 16, 19],
+      "prefixRanges": [{ "from": "4", "to": "4" }],
+      "sample": false
+    },
+    {
+      "id": "scheme-mastercard",
+      "priority": 10,
+      "schemeId": "mastercard",
+      "kindId": "credit",
+      "issuerId": null,
+      "lengths": [16],
+      "prefixRanges": [
+        { "from": "51", "to": "55" },
+        { "from": "2221", "to": "2720" }
+      ],
+      "sample": false
+    },
+    {
+      "id": "scheme-amex",
+      "priority": 10,
+      "schemeId": "amex",
+      "kindId": "credit",
+      "issuerId": null,
+      "lengths": [15],
+      "prefixRanges": [
+        { "from": "34", "to": "34" },
+        { "from": "37", "to": "37" }
+      ],
+      "sample": false
+    },
+    {
+      "id": "scheme-unionpay",
+      "priority": 10,
+      "schemeId": "unionpay",
+      "kindId": "debit",
+      "issuerId": null,
+      "lengths": [16, 19],
+      "prefixRanges": [{ "from": "62", "to": "62" }],
+      "sample": false
+    },
+    {
+      "id": "sample-gate-virtual",
+      "priority": 100,
+      "schemeId": "visa",
+      "kindId": "virtual",
+      "issuerId": "gate",
+      "lengths": [16],
+      "prefixRanges": [{ "from": "489900", "to": "489999" }],
+      "sample": true
+    }
+  ]
+}

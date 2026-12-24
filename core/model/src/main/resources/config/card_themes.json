@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "themes": [
+    {
+      "id": "gate-virtual",
+      "name": "Gate 虚拟卡 · 晨雾蓝",
+      "target": { "type": "issuer", "id": "gate" },
+      "priority": 20,
+      "style": {
+        "gradient": ["#16324F", "#356C9B", "#B9D9F0"],
+        "glow": "#DFF3FF",
+        "ink": "light",
+        "badge": "GATE",
+        "subtitle": "VIRTUAL"
+      }
+    },
+    {
+      "id": "visa-default",
+      "name": "Visa · 深海蓝",
+      "target": { "type": "scheme", "id": "visa" },
+      "priority": 10,
+      "style": {
+        "gradient": ["#132B57", "#2C5CA8", "#7EA7DC"],
+        "glow": "#CFE2FF",
+        "ink": "light",
+        "badge": "VISA",
+        "subtitle": "CREDIT / DEBIT"
+      }
+    },
+    {
+      "id": "mastercard-default",
+      "name": "Mastercard · 暖雾梅",
+      "target": { "type": "scheme", "id": "mastercard" },
+      "priority": 10,
+      "style": {
+        "gradient": ["#332038", "#7A3E50", "#E0A08D"],
+        "glow": "#FFE1D2",
+        "ink": "light",
+        "badge": "MC",
+        "subtitle": "CREDIT / DEBIT"
+      }
+    },
+    {
+      "id": "unionpay-default",
+      "name": "银联 · 青瓷",
+      "target": { "type": "scheme", "id": "unionpay" },
+      "priority": 10,
+      "style": {
+        "gradient": ["#0E3334", "#22706A", "#91C8B8"],
+        "glow": "#D9FFF1",
+        "ink": "light",
+        "badge": "银联",
+        "subtitle": "UNIONPAY"
+      }
+    },
+    {
+      "id": "fallback",
+      "name": "未识别卡组织 · 石墨雾",
+      "target": { "type": "fallback", "id": null },
+      "priority": 0,
+      "style": {
+        "gradient": ["#1C293A", "#4D6078", "#AFC0D2"],
+        "glow": "#E6F0FA",
+        "ink": "light",
+        "badge": "CARD",
+        "subtitle": "BANK CARD"
+      }
+    }
+  ]
+}
