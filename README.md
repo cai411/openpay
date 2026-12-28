@@ -1,6 +1,6 @@
 # OpenPay · 液体玻璃银行卡管理
 
-OpenPay 是一个 **Kotlin + Jetpack Compose** 的本地优先银行卡管理 Android 应用：管理信用卡、借记卡、虚拟卡，使用 Haze 半透明玻璃面板、冷雾环境光与轻量动效，默认完全离线。包名 `app.openpay.wallet`，`minSdk 26` / `targetSdk 36`。
+OpenPay 是一个 **Kotlin + Jetpack Compose** 的本地优先银行卡管理 Android 应用：管理信用卡、借记卡、虚拟卡。界面采用纸感实体内容层与浮动的真实液态玻璃：Backdrop 透镜折射、轻微色散、薄模糊、流动光膜、镜面高光与弹簧按压，默认完全离线。包名 `app.openpay.wallet`，`minSdk 26` / `targetSdk 36`。
 
 设计文档：[架构与目录](docs/ARCHITECTURE.md) · [安全边界与限制](docs/SECURITY.md) · [视觉方向](docs/UI_DIRECTION.md)
 
@@ -9,22 +9,23 @@ OpenPay 是一个 **Kotlin + Jetpack Compose** 的本地优先银行卡管理 An
 | 项目 | 结果 |
 |---|---|
 | `:app:assembleDebug` | **通过**。当前环境用 JDK 21.0.2 + Gradle 8.14.3 + Android SDK 36 编译，debug APK 已生成。 |
-| JVM 单元测试 | **66 项通过，0 失败**：`core:domain` 32、`core:data` 23、`core:security` 6、`ui:designsystem` 5。 |
-| `app` / 两个 `feature` 模块的单元测试 | `NO-SOURCE`（尚无自带用例）。 |
-| Android 设备或模拟器运行 | **未验证**。Keystore 实际生成、BiometricPrompt、Credential Manager、Haze 渲染、截图防护与系统剪贴板均未在真机上验收。 |
+| JVM 单元测试 | **69 项通过，0 失败**：`core:domain` 32、`core:data` 23、`core:security` 6、`ui:designsystem` 5、`app` 3。 |
+| 两个 `feature` 模块的单元测试 | `NO-SOURCE`（尚无自带用例）；`app` 的 3 项导航过渡方向测试已计入上表。 |
+| Android 设备或模拟器运行 | **未验证**。Keystore 实际生成、BiometricPrompt、Credential Manager、Backdrop 玻璃渲染、截图防护与系统剪贴板均未在真机上验收。 |
 | Release / R8 构建 | **未验证**。 |
 
-调试产物：执行 `./gradlew :app:assembleDebug` 后生成在 `app/build/outputs/apk/debug/app-debug.apk`（构建目录不入库）。它使用 debug 签名，不能用于发布。测试报告位于各模块 `build/test-results/`；测试 XML 已汇总核对为 66/0/0。
+调试产物：执行 `./gradlew :app:assembleDebug` 后生成在 `app/build/outputs/apk/debug/app-debug.apk`（构建目录不入库）。它使用 debug 签名，不能用于发布。测试报告位于各模块 `build/test-results/`；测试 XML 已汇总核对为 69/0/0。
 
 ## 已实现内容
 
-- **卡包主页**：按卡种筛选、本地搜索、卡片直立堆叠与流畅展开、浮动添加按钮；空状态有引导。
+- **卡包主页**：按卡种筛选、本地搜索、带景深与倾斜的实时牌叠、聚焦卡片摘要、浮动液态玻璃添加按钮；空状态与无匹配状态各有引导。
 - **添加 / 编辑**：卡号格式化、Luhn 校验、配置驱动的卡组织 / 发卡行 / 卡种识别；实时卡面预览；自定义本地图片选择、按 1.586:1 居中裁剪并加密保存；CVV 独立掩码面板按卡组织/规则 `cvvLength` 显示 3 或 4 位（示例含 American Express 4 位）。保存或 TOTP 绑定的诊断提示只含失败阶段与异常类型（仅类名，不含卡号、CVV、密钥或异常原文），可选择并一键复制，不会把失败误报为成功。
 - **卡详情**：通过系统高强度生物识别或 TOTP 动态码二次确认后，展示完整卡号与有效期 **15 秒**；复制完整卡号同样需要二次确认，成功后 30 秒倒计时清理剪贴板；离开详情或进入后台立即清理。
 - **配置驱动**：卡种、卡组织、发卡行、BIN 区间、主题色板全部在 JSON 中；卡面回退由 `CardThemeResolver` 决定，顺序为自定义图片 → 发卡行主题（可叠加上游公开图）→ 卡组织主题 → fallback。
 - **安全与认证页**：Passkey 区（适配系统 Credential Manager，后端未配置时明确禁用）、Google Authenticator 兼容 TOTP 的生成 / `otpauth` 导入 / 图片二维码识别 / 6 位码绑定 / 轮换 / 解绑、待确认手动密钥**一键复制**（30 秒后或离开/进入后台/取消时清理剪贴板）、动态码错误与加密保存失败分开提示、本地生物识别开关、完全离线、BIN 查询开关、在线卡面开关、防截屏开关、清除公开卡面缓存、生物识别解锁入口。
 - **隐私**：默认完全离线、默认 `FLAG_SECURE`、禁止备份与明文流量；进入后台时显示不透明遮罩并锁定（仅在配置了认证因素时）；`onStop` 清理 CVV、剪贴板与未完成的 TOTP 临时数据；离开相关页面、取消绑定或轮换/解绑也会清理对应临时数据和剪贴板副本。
-- **玻璃样式**：`GlassSurface` 基于 Haze 1.6.10 的 `hazeEffect` / `hazeSource`，配合高光细描边与半透明冷色；`rememberGlassTier()` 在 API < 31 或低内存设备降级为不透明磨砂样式，布局和功能不变。
+- **液态玻璃**：卡片、表单组、信息面板、弹窗全部是实体 Material 表面（`surface` / `surfaceContainerLow`，1dp `outlineVariant` 细边，无投影）；Backdrop 玻璃只用于每屏的浮动图标按钮、一个着色主操作和底部胶囊导航。`GlassScreen` 把纸色背景、`LiquidField` 低饱和色池和页面内容记录为同一层；`LiquidGlass` 用 `drawBackdrop` 真实采样该层，叠加 `colorControls`、薄模糊、API 33+ 非低内存设备的 `lens` 折射/色散、方向性高光、轻投影、约 7.6 秒的斜向液态流光膜与按压缩放回弹。API 31–32 或低内存设备保留模糊、关闭透镜与动态光膜；API < 31 回退为实心胶囊。依赖固定为 Backdrop `2.0.0-alpha03`，这是当前 SDK 36 / AGP 8.13.2 工具链兼容的最新版本（稳定版 2.0.0 要求 `compileSdk 37`）。卡面和配色全部由 JSON 主题驱动。更完整的规格见 [docs/UI_DIRECTION.md](docs/UI_DIRECTION.md)。
+- **过渡动效**：页面切换按导航深度决定方向，新页滑入 10% + 淡入 + 0.975→1 放大，旧页反向滑出并缩小（380ms / 280ms）；卡包相邻卡缩放 7.5%、降透明度到约 58%、下移倾斜形成景深牌叠，聚焦摘要淡入上移切换；搜索栏展开/收起、FAB 缩放淡入、分页圆点弹簧伸缩、底部导航选中颜色过渡。应用启动时读取系统动画时长倍率；若动画已关闭，页面改为纯淡入淡出，卡面、光池、光膜停止持续动画，按压与导航选中状态直接切换。未改动卡片识别、加密存储、认证、CVV 清理或网络策略。
 
 ## 快速开始
 
@@ -42,7 +43,7 @@ OpenPay 是一个 **Kotlin + Jetpack Compose** 的本地优先银行卡管理 An
 运行单元测试：
 
 ```bash
-./gradlew :core:domain:test :core:security:testDebugUnitTest \
+./gradlew :app:testDebugUnitTest :core:domain:test :core:security:testDebugUnitTest \
   :core:data:testDebugUnitTest :ui:designsystem:testDebugUnitTest
 ```
 

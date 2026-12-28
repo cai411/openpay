@@ -101,12 +101,11 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.compose.animation)
     implementation(libs.kotlinx.coroutines.android)
-    // These types appear in the app container's construction signatures (Room, Json, OkHttp,
-    // Haze), so the app needs them on its own compile classpath rather than only transitively.
+    // These types appear in the app container's construction signatures (Room, Json, OkHttp),
+    // so the app needs them on its own compile classpath rather than only transitively.
     implementation(libs.androidx.room.runtime)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
-    implementation(libs.haze.android)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

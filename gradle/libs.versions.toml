@@ -1,17 +1,19 @@
 [versions]
 agp = "8.13.2"
-kotlin = "2.2.21"
-ksp = "2.2.21-2.0.5"
+kotlin = "2.3.21"
+ksp = "2.3.16"
 coreKtx = "1.17.0"
 activityCompose = "1.12.4"
 lifecycle = "2.9.4"
-composeBom = "2025.12.01"
+composeBom = "2026.04.01"
 navigation = "2.9.8"
 room = "2.8.5"
 datastore = "1.1.7"
 credentials = "1.5.0"
 biometric = "1.4.0"
-haze = "1.6.10"
+# 2.0.0 stable requires compileSdk 37; alpha03 is the last line compatible with this project's SDK 36 / AGP 8.13 toolchain.
+backdrop = "2.0.0-alpha03"
+shapes = "1.2.0"
 zxing = "3.5.3"
 coroutines = "1.10.2"
 serialization = "1.9.0"
@@ -40,7 +42,8 @@ androidx-datastore-preferences = { module = "androidx.datastore:datastore-prefer
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-credentials-play-services-auth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
 androidx-biometric = { module = "androidx.biometric:biometric", version.ref = "biometric" }
-haze-android = { module = "dev.chrisbanes.haze:haze-android", version.ref = "haze" }
+backdrop = { module = "io.github.kyant0:backdrop", version.ref = "backdrop" }
+shapes = { module = "io.github.kyant0:shapes", version.ref = "shapes" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }

@@ -1,6 +1,12 @@
 package app.openpay.wallet.designsystem.card
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -17,24 +23,33 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.openpay.wallet.designsystem.theme.OpenPayPalette
+import app.openpay.wallet.designsystem.glass.GlassTier
+import app.openpay.wallet.designsystem.glass.LocalReduceMotion
+import app.openpay.wallet.designsystem.glass.LocalGlassTier
 import app.openpay.wallet.domain.CardFaceTier
 import app.openpay.wallet.domain.CardNumberFormatter
 import app.openpay.wallet.domain.CardThemeResolver
@@ -43,6 +58,9 @@ import app.openpay.wallet.model.CardCatalog
 import app.openpay.wallet.model.CardDraft
 import app.openpay.wallet.model.CardRecord
 import app.openpay.wallet.model.CardThemeConfig
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 data class CardFaceData(
     val schemeId: String? = null,
@@ -117,6 +135,39 @@ fun CardFace(
         else -> null
     }
     val shape = RoundedCornerShape(24.dp)
+    val cardMotion = LocalGlassTier.current == GlassTier.FULL &&
+        !LocalReduceMotion.current &&
+        !LocalInspectionMode.current
+    val flow: State<Float>
+    val drift: State<Float>
+    if (cardMotion) {
+        val transition = rememberInfiniteTransition(label = "card-liquid")
+        flow = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 8_800, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "card-flow",
+        )
+        drift = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = (2 * PI).toFloat(),
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 13_500, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "card-drift",
+        )
+    } else {
+        // LITE tier and previews keep the same sculpted material, frozen at a flattering phase.
+        flow = remember { mutableFloatStateOf(0.42f) }
+        drift = remember { mutableFloatStateOf(0.85f) }
+    }
+    val glowAccent = remember(visualTheme?.id, visualTheme?.style?.glow) {
+        parseHexColor(visualTheme?.style?.glow) ?: Color(0xFFDDEFFF)
+    }
     val themeInk = if (visualTheme?.style?.ink == "dark" && activeBitmap == null) OpenPayPalette.Ink else Color.White
     val scheme = catalog.scheme(data.schemeId)
     val issuerDisplay = data.issuerName?.takeIf { it.isNotBlank() }
@@ -135,14 +186,26 @@ fun CardFace(
             .fillMaxWidth()
             .aspectRatio(1.586f)
             .shadow(
-                elevation = 12.dp,
+                elevation = 18.dp,
                 shape = shape,
-                ambientColor = Color(0x33436E9C),
-                spotColor = Color(0x22436E9C),
+                ambientColor = glowAccent.copy(alpha = 0.42f),
+                spotColor = Color(0x33436E9C),
                 clip = false,
             )
             .clip(shape)
-            .border(1.dp, Color.White.copy(alpha = 0.48f), shape),
+            .border(
+                width = 1.3.dp,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = 0.94f),
+                        Color.White.copy(alpha = 0.18f),
+                        Color.White.copy(alpha = 0.52f),
+                        glowAccent.copy(alpha = 0.72f),
+                        Color.White.copy(alpha = 0.82f),
+                    ),
+                ),
+                shape = shape,
+            ),
     ) {
         val compact = maxWidth < 310.dp
         if (activeBitmap != null) {
@@ -165,9 +228,17 @@ fun CardFace(
                         ),
                     ),
             )
+            LiquidCardGloss(
+                accent = glowAccent,
+                flow = flow,
+                drift = drift,
+                modifier = Modifier.matchParentSize(),
+            )
         } else {
             ThemeBackground(
                 theme = visualTheme,
+                flow = flow,
+                drift = drift,
                 modifier = Modifier.matchParentSize(),
             )
         }
@@ -299,7 +370,12 @@ fun CardFace(
 }
 
 @Composable
-private fun ThemeBackground(theme: CardThemeConfig?, modifier: Modifier = Modifier) {
+private fun ThemeBackground(
+    theme: CardThemeConfig?,
+    flow: State<Float>,
+    drift: State<Float>,
+    modifier: Modifier = Modifier,
+) {
     val colors = remember(theme?.id, theme?.style?.gradient) {
         theme?.style?.gradient?.mapNotNull(::parseHexColor).orEmpty()
             .ifEmpty { listOf(Color(0xFF25445F), Color(0xFF5F839E), Color(0xFFA9C5D8)) }
@@ -309,55 +385,36 @@ private fun ThemeBackground(theme: CardThemeConfig?, modifier: Modifier = Modifi
     }
     val darkInk = theme?.style?.ink == "dark"
     Canvas(modifier = modifier) {
+        val t = flow.value
+        val orbit = drift.value
+        val w = size.width
+        val h = size.height
+        val shortest = size.minDimension
+        val deep = colors.first()
+        val mid = colors.getOrElse(1) { deep }
+        val light = colors.last()
+
+        // Theme gradient is the deep glass body; all bright fluid colours are derived from it
+        // plus the configured glow colour, so JSON remains the only source of brand palettes.
         drawRect(
             brush = Brush.linearGradient(
-                colors = colors,
-                start = Offset.Zero,
-                end = Offset(size.width, size.height),
+                colors = listOf(deep, mid, light),
+                start = Offset(w * 0.10f, 0f),
+                end = Offset(w * 0.90f, h),
             ),
             topLeft = Offset.Zero,
             size = size,
         )
-        val glowCenter = Offset(size.width * 0.84f, size.height * 0.08f)
-        val glowRadius = size.width * 0.68f
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(glow.copy(alpha = 0.58f), glow.copy(alpha = 0.14f), Color.Transparent),
-                center = glowCenter,
-                radius = glowRadius,
-            ),
-            radius = glowRadius,
-            center = glowCenter,
-        )
-        drawCircle(
-            color = Color.White.copy(alpha = 0.07f),
-            radius = size.height * 0.64f,
-            center = Offset(size.width * 0.02f, size.height * 1.08f),
-        )
-        val sheen = Path().apply {
-            moveTo(size.width * 0.34f, 0f)
-            lineTo(size.width * 0.48f, 0f)
-            lineTo(size.width * 0.17f, size.height)
-            lineTo(size.width * 0.03f, size.height)
-            close()
-        }
-        drawPath(sheen, color = Color.White.copy(alpha = 0.055f))
-        val grainRadius = 1.dp.toPx()
-        for (index in 0 until 46) {
-            val x = ((index * 37) % 97) / 97f
-            val y = ((index * 53) % 89) / 89f
-            drawCircle(
-                color = Color.White.copy(alpha = 0.03f),
-                radius = grainRadius,
-                center = Offset(size.width * x, size.height * y),
-            )
-        }
         if (!darkInk) {
             drawRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color.Transparent, Color(0x66071322)),
-                    startY = size.height * 0.42f,
-                    endY = size.height,
+                    colors = listOf(
+                        Color.Transparent,
+                        Color(0x44071322),
+                        Color(0x99071322),
+                    ),
+                    startY = h * 0.36f,
+                    endY = h,
                 ),
                 topLeft = Offset.Zero,
                 size = size,
@@ -365,15 +422,319 @@ private fun ThemeBackground(theme: CardThemeConfig?, modifier: Modifier = Modifi
         } else {
             drawRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.16f), Color.Transparent),
+                    colors = listOf(Color.White.copy(alpha = 0.28f), Color.Transparent),
                     startY = 0f,
-                    endY = size.height * 0.55f,
+                    endY = h * 0.55f,
                 ),
                 topLeft = Offset.Zero,
                 size = size,
             )
         }
+
+        // Large translucent fluid lobe drifting through the top-right corner.
+        val lobeA = Offset(
+            x = w * (0.80f + 0.11f * sin(orbit)),
+            y = h * (0.20f + 0.10f * cos(orbit)),
+        )
+        val radiusA = shortest * (0.66f + 0.055f * sin(orbit + 0.8f))
+        val pathA = cardBlobPath(
+            center = lobeA,
+            radius = radiusA,
+            phase = orbit * 1.25f + t * 0.9f,
+            lobes = 3,
+            amplitude = 0.13f,
+            stretchX = 1.30f,
+            stretchY = 0.86f,
+        )
+        drawPath(
+            path = pathA,
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    glow.copy(alpha = 0.88f),
+                    light.copy(alpha = 0.64f),
+                    mid.copy(alpha = 0.24f),
+                    Color.Transparent,
+                ),
+                center = lobeA,
+                radius = radiusA * 1.48f,
+            ),
+        )
+
+        // A second, slower lobe gathers at the bottom-left like heavy liquid light.
+        val lobeB = Offset(
+            x = w * (0.12f + 0.15f * cos(orbit + 0.4f)),
+            y = h * (0.92f + 0.09f * sin(orbit * 0.92f)),
+        )
+        val radiusB = shortest * (0.55f + 0.045f * cos(orbit + 0.3f))
+        val pathB = cardBlobPath(
+            center = lobeB,
+            radius = radiusB,
+            phase = -orbit * 1.1f + t * 0.6f,
+            lobes = 4,
+            amplitude = 0.12f,
+            stretchX = 1.28f,
+            stretchY = 0.94f,
+        )
+        drawPath(
+            path = pathB,
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    mid.copy(alpha = 0.62f),
+                    glow.copy(alpha = 0.34f),
+                    glow.copy(alpha = 0.10f),
+                    Color.Transparent,
+                ),
+                center = lobeB,
+                radius = radiusB * 1.42f,
+            ),
+        )
+
+        // A third lobe slides through the middle, carrying the second gradient colour.
+        val lobeC = Offset(
+            x = w * (0.54f + 0.16f * sin(orbit * 0.85f + 1.2f)),
+            y = h * (0.56f + 0.12f * cos(orbit * 0.9f)),
+        )
+        val radiusC = shortest * (0.34f + 0.035f * sin(orbit + 1.1f))
+        val pathC = cardBlobPath(
+            center = lobeC,
+            radius = radiusC,
+            phase = orbit * 1.5f - t * 0.7f,
+            lobes = 5,
+            amplitude = 0.11f,
+            stretchX = 1.32f,
+            stretchY = 0.80f,
+        )
+        drawPath(
+            path = pathC,
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    glow.copy(alpha = 0.36f),
+                    light.copy(alpha = 0.34f),
+                    mid.copy(alpha = 0.18f),
+                    Color.Transparent,
+                ),
+                center = lobeC,
+                radius = radiusC * 1.45f,
+            ),
+        )
+
+        // Wide luminous S-curve: the main travelling "liquid glass" reflection.
+        val sweep = -w * 0.36f + w * 1.76f * t
+        val band = Path().apply {
+            moveTo(sweep - w * 0.14f, -h * 0.10f)
+            cubicTo(
+                sweep + w * 0.05f, h * 0.22f,
+                sweep - w * 0.09f, h * 0.68f,
+                sweep + w * 0.19f, h * 1.10f,
+            )
+        }
+        drawPath(
+            path = band,
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = 0.34f),
+                    glow.copy(alpha = 0.26f),
+                    Color.Transparent,
+                ),
+                start = Offset(sweep - shortest * 0.24f, 0f),
+                end = Offset(sweep + shortest * 0.34f, shortest * 0.46f),
+            ),
+            style = Stroke(width = shortest * 0.155f, cap = StrokeCap.Round),
+        )
+        // Sharper companion ribbon for a wet double-edge highlight.
+        val ribbon = Path().apply {
+            moveTo(sweep + w * 0.02f, -h * 0.10f)
+            cubicTo(
+                sweep + w * 0.20f, h * 0.24f,
+                sweep + w * 0.06f, h * 0.72f,
+                sweep + w * 0.34f, h * 1.10f,
+            )
+        }
+        drawPath(
+            path = ribbon,
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = 0.58f),
+                    glow.copy(alpha = 0.32f),
+                    Color.Transparent,
+                ),
+                start = Offset(sweep, 0f),
+                end = Offset(sweep + shortest * 0.62f, shortest * 0.36f),
+            ),
+            style = Stroke(width = shortest * 0.032f, cap = StrokeCap.Round),
+        )
+
+        // Curved top-edge specular arc, gently breathing with the orbit.
+        val arcShift = w * (0.04f + 0.07f * sin(orbit + 0.5f))
+        val arc = Path().apply {
+            moveTo(w * 0.03f + arcShift, h * 0.18f)
+            quadraticBezierTo(w * 0.28f + arcShift, -h * 0.03f, w * 0.63f + arcShift, h * 0.06f)
+        }
+        drawPath(
+            path = arc,
+            brush = Brush.horizontalGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = 0.72f),
+                    Color.White.copy(alpha = 0.28f),
+                    Color.Transparent,
+                ),
+                startX = w * 0.03f + arcShift,
+                endX = w * 0.70f + arcShift,
+            ),
+            style = Stroke(width = 1.7.dp.toPx(), cap = StrokeCap.Round),
+        )
+
+        // Fine glass grain keeps the gradient from banding on large screens.
+        val grainRadius = 1.dp.toPx()
+        for (index in 0 until 46) {
+            val x = ((index * 37) % 97) / 97f
+            val y = ((index * 53) % 89) / 89f
+            drawCircle(
+                color = Color.White.copy(alpha = 0.032f),
+                radius = grainRadius,
+                center = Offset(w * x, h * y),
+            )
+        }
     }
+}
+
+/**
+ * Gloss layer for user images and issuer artwork. It adds only light and colour derived from
+ * the configured theme glow, leaving the underlying bitmap visible and unchanging.
+ */
+@Composable
+private fun LiquidCardGloss(
+    accent: Color,
+    flow: State<Float>,
+    drift: State<Float>,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val t = flow.value
+        val orbit = drift.value
+        val w = size.width
+        val h = size.height
+        val shortest = size.minDimension
+
+        // Glossy bloom in the top-left corner.
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.34f),
+                    accent.copy(alpha = 0.18f),
+                    Color.Transparent,
+                ),
+                center = Offset(w * 0.12f, h * 0.02f),
+                radius = w * 0.62f,
+            ),
+            topLeft = Offset(-w * 0.30f, -h * 0.42f),
+            size = Size(w * 1.06f, h * 0.94f),
+        )
+        // Travelling liquid reflection across the artwork.
+        val sweep = -w * 0.36f + w * 1.72f * t
+        val band = Path().apply {
+            moveTo(sweep - w * 0.12f, -h * 0.08f)
+            cubicTo(
+                sweep + w * 0.06f, h * 0.24f,
+                sweep - w * 0.07f, h * 0.68f,
+                sweep + w * 0.16f, h * 1.08f,
+            )
+        }
+        drawPath(
+            path = band,
+            brush = Brush.linearGradient(
+                colors = listOf(
+                    Color.Transparent,
+                    Color.White.copy(alpha = 0.30f),
+                    accent.copy(alpha = 0.24f),
+                    Color.Transparent,
+                ),
+                start = Offset(sweep - shortest * 0.24f, 0f),
+                end = Offset(sweep + shortest * 0.32f, shortest * 0.46f),
+            ),
+            style = Stroke(width = shortest * 0.115f, cap = StrokeCap.Round),
+        )
+        // A bright bead of light sliding through the image layer.
+        val bead = Offset(
+            x = w * (0.24f + 0.32f * t),
+            y = h * (0.26f + 0.09f * sin(orbit)),
+        )
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.42f),
+                    accent.copy(alpha = 0.16f),
+                    Color.Transparent,
+                ),
+                center = bead,
+                radius = shortest * 0.30f,
+            ),
+            radius = shortest * 0.30f,
+            center = bead,
+        )
+        // Thin glint along the top edge.
+        val glintStart = (w * t - w * 0.20f).coerceIn(0f, w)
+        val glintEnd = (w * t + w * 0.16f).coerceIn(0f, w)
+        if (glintEnd - glintStart > 2f) {
+            drawLine(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.White.copy(alpha = 0.82f),
+                        accent.copy(alpha = 0.46f),
+                        Color.Transparent,
+                    ),
+                    startX = glintStart,
+                    endX = glintEnd,
+                ),
+                start = Offset(glintStart, 2.2.dp.toPx()),
+                end = Offset(glintEnd, 2.2.dp.toPx()),
+                strokeWidth = 1.7.dp.toPx(),
+                cap = StrokeCap.Round,
+            )
+        }
+    }
+}
+
+private fun cardBlobPath(
+    center: Offset,
+    radius: Float,
+    phase: Float,
+    lobes: Int,
+    amplitude: Float,
+    stretchX: Float,
+    stretchY: Float,
+): Path {
+    val samples = 30
+    fun pointAt(index: Int): Offset {
+        val angle = (2 * PI * index / samples).toFloat()
+        val wobble = 1f + amplitude * sin(lobes * angle + phase) +
+            amplitude * 0.55f * cos((lobes + 2) * angle - phase * 1.15f)
+        val r = radius * wobble
+        return Offset(
+            x = center.x + cos(angle) * r * stretchX,
+            y = center.y + sin(angle) * r * stretchY,
+        )
+    }
+    fun midpoint(first: Offset, second: Offset): Offset =
+        Offset((first.x + second.x) * 0.5f, (first.y + second.y) * 0.5f)
+
+    val previous = pointAt(samples - 1)
+    var current = pointAt(0)
+    val path = Path()
+    val start = midpoint(previous, current)
+    path.moveTo(start.x, start.y)
+    for (index in 0 until samples) {
+        val next = pointAt((index + 1) % samples)
+        val end = midpoint(current, next)
+        path.quadraticBezierTo(current.x, current.y, end.x, end.y)
+        current = next
+    }
+    path.close()
+    return path
 }
 
 private fun decodeBitmap(bytes: ByteArray?): ImageBitmap? {

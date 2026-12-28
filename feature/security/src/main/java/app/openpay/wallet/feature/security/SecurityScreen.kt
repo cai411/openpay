@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -64,7 +65,13 @@ import androidx.compose.ui.window.DialogProperties
 import app.openpay.wallet.designsystem.glass.CopyableMessageText
 import app.openpay.wallet.designsystem.glass.GlassHairline
 import app.openpay.wallet.designsystem.glass.GlassSurface
+import app.openpay.wallet.designsystem.glass.GlassNavigationBar
+import app.openpay.wallet.designsystem.glass.GlassScreen
+import app.openpay.wallet.designsystem.glass.GlassTab
+import app.openpay.wallet.designsystem.glass.GlassTopBar
 import app.openpay.wallet.designsystem.glass.OpenPayPrimaryButton
+import app.openpay.wallet.designsystem.glass.glassBottomInset
+import app.openpay.wallet.designsystem.glass.glassContentTopPadding
 import app.openpay.wallet.designsystem.secure.QrCodeView
 import app.openpay.wallet.designsystem.secure.decodeQrCode
 import app.openpay.wallet.designsystem.theme.OpenPayPalette
@@ -82,6 +89,8 @@ private enum class TotpPurpose { ROTATE, UNBIND }
 fun SecurityScreen(
     state: SecurityScreenState,
     actions: SecurityActions,
+    onBack: () -> Unit = {},
+    onOpenWallet: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -134,30 +143,50 @@ fun SecurityScreen(
     }
 
     val effective = state.settings
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 120.dp),
+    val scheme = MaterialTheme.colorScheme
+    GlassScreen(
+        modifier = modifier,
+        topBar = {
+            GlassTopBar(onBack = onBack)
+        },
+        bottomBar = {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 10.dp),
+            ) {
+                GlassNavigationBar(
+                    selected = GlassTab.SECURITY,
+                    onWallet = onOpenWallet,
+                    onSecurity = {},
+                )
+            }
+        },
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(top = glassContentTopPadding(), bottom = glassBottomInset() + 108.dp),
         ) {
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = "安全与认证",
-                style = MaterialTheme.typography.displaySmall,
-                color = OpenPayPalette.Ink,
-            )
-            Text(
-                text = "认证、密钥与联网都由你掌控。默认离线、默认防截屏、默认隐藏。",
-                style = MaterialTheme.typography.bodyMedium,
-                color = OpenPayPalette.InkSoft,
-            )
-        }
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = "安全与认证",
+                    style = MaterialTheme.typography.displaySmall,
+                    color = scheme.onBackground,
+                )
+                Text(
+                    text = "管理通行密钥、二次验证与本机隐私开关。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = scheme.onSurfaceVariant,
+                )
+            }
 
-        Spacer(Modifier.height(22.dp))
+        Spacer(Modifier.height(18.dp))
         SectionTitle("登录与二次验证")
         PasskeyCard(state, actions, passkeyBusy) {
             passkeyBusy = true
@@ -306,7 +335,7 @@ fun SecurityScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(28.dp),
+            shape = RoundedCornerShape(20.dp),
             contentPadding = PaddingValues(18.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -368,7 +397,7 @@ fun SecurityScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(24.dp),
+            shape = RoundedCornerShape(20.dp),
             contentPadding = PaddingValues(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -385,6 +414,7 @@ fun SecurityScreen(
                 color = OpenPayPalette.InkSoft,
                 lineHeight = 19.sp,
             )
+        }
         }
     }
 
@@ -467,7 +497,7 @@ private fun SectionTitle(text: String) {
         text = text,
         style = MaterialTheme.typography.labelLarge,
         color = OpenPayPalette.InkSoft,
-        modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp),
+        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
     )
 }
 
@@ -500,7 +530,7 @@ private fun PasskeyCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(20.dp),
         contentPadding = PaddingValues(18.dp),
     ) {
         SectionHeader(
@@ -587,7 +617,7 @@ private fun BiometricCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(20.dp),
         contentPadding = PaddingValues(18.dp),
     ) {
         SectionHeader(
@@ -629,7 +659,7 @@ private fun TotpUnboundCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(20.dp),
         contentPadding = PaddingValues(18.dp),
     ) {
         SectionHeader(
@@ -725,7 +755,7 @@ private fun TotpBoundCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(20.dp),
         contentPadding = PaddingValues(18.dp),
     ) {
         SectionHeader(
@@ -788,7 +818,7 @@ private fun TotpSetupWizard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(20.dp),
         contentPadding = PaddingValues(18.dp),
     ) {
         SectionHeader(
@@ -904,7 +934,8 @@ private fun TotpCodeField(
     enabled: Boolean,
     placeholder: String,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -912,7 +943,7 @@ private fun TotpCodeField(
         singleLine = true,
         enabled = enabled,
         textStyle = TextStyle(
-            color = OpenPayPalette.Ink,
+            color = scheme.onSurface,
             fontSize = 19.sp,
             lineHeight = 24.sp,
             letterSpacing = 4.sp,
@@ -923,20 +954,20 @@ private fun TotpCodeField(
             imeAction = ImeAction.Done,
             autoCorrectEnabled = false,
         ),
-        cursorBrush = SolidColor(OpenPayPalette.AccentBlue),
+        cursorBrush = SolidColor(scheme.primary),
         decorationBox = { innerTextField ->
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
                     .clip(shape)
-                    .background(Color.White)
-                    .border(1.dp, Color(0xFFD4E0EC), shape)
+                    .background(scheme.surfaceContainerLow)
+                    .border(1.dp, scheme.outlineVariant, shape)
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (value.isEmpty()) {
-                    Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = OpenPayPalette.Muted)
+                    Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                 }
                 innerTextField()
             }
@@ -953,23 +984,24 @@ private fun SmallInputField(
     enabled: Boolean = true,
     singleLine: Boolean = true,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier,
         singleLine = singleLine,
         enabled = enabled,
-        textStyle = TextStyle(color = OpenPayPalette.Ink, fontSize = 14.sp, lineHeight = 20.sp),
-        cursorBrush = SolidColor(OpenPayPalette.AccentBlue),
+        textStyle = TextStyle(color = scheme.onSurface, fontSize = 14.sp, lineHeight = 20.sp),
+        cursorBrush = SolidColor(scheme.primary),
         decorationBox = { innerTextField ->
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
                     .clip(shape)
-                    .background(Color.White.copy(alpha = 0.75f))
-                    .border(1.dp, GlassHairline, shape)
+                    .background(scheme.surfaceContainerLow)
+                    .border(1.dp, scheme.outlineVariant, shape)
                     .padding(horizontal = 12.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
@@ -977,7 +1009,7 @@ private fun SmallInputField(
                     Text(
                         text = placeholder,
                         style = MaterialTheme.typography.bodySmall,
-                        color = OpenPayPalette.Muted,
+                        color = scheme.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }
@@ -995,6 +1027,7 @@ private fun SettingSwitchRow(
     enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1006,12 +1039,12 @@ private fun SettingSwitchRow(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (enabled) OpenPayPalette.Ink else OpenPayPalette.Muted,
+                color = if (enabled) scheme.onSurface else scheme.onSurfaceVariant,
             )
             Text(
                 text = description,
                 style = MaterialTheme.typography.bodySmall,
-                color = OpenPayPalette.InkSoft,
+                color = scheme.onSurfaceVariant,
                 lineHeight = 18.sp,
             )
         }
@@ -1020,13 +1053,11 @@ private fun SettingSwitchRow(
             onCheckedChange = onCheckedChange,
             enabled = enabled,
             colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = OpenPayPalette.Ink,
-                uncheckedThumbColor = Color.White,
-                uncheckedTrackColor = Color(0xFFB8C8D8),
-                uncheckedBorderColor = Color.Transparent,
-                disabledUncheckedThumbColor = Color.White.copy(alpha = 0.7f),
-                disabledUncheckedTrackColor = Color(0xFFD5DFE9),
+                checkedThumbColor = scheme.onPrimary,
+                checkedTrackColor = scheme.primary,
+                uncheckedThumbColor = scheme.outline,
+                uncheckedTrackColor = scheme.surfaceContainerHighest,
+                uncheckedBorderColor = scheme.outline,
             ),
         )
     }
@@ -1034,11 +1065,12 @@ private fun SettingSwitchRow(
 
 @Composable
 private fun SettingDivider() {
+    val scheme = MaterialTheme.colorScheme
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .height(1.dp)
-            .background(OpenPayPalette.Hairline.copy(alpha = 0.55f)),
+            .background(scheme.outlineVariant),
     )
 }
 
@@ -1047,6 +1079,7 @@ private fun OpenPayDialog(
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     Dialog(
         onDismissRequest = onDismissRequest,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -1055,9 +1088,9 @@ private fun OpenPayDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 26.dp)
-                .clip(RoundedCornerShape(28.dp))
-                .background(Color(0xFFF7F9FD))
-                .border(1.dp, Color.White, RoundedCornerShape(28.dp))
+                .clip(RoundedCornerShape(20.dp))
+                .background(scheme.surface)
+                .border(1.dp, scheme.outlineVariant, RoundedCornerShape(20.dp))
                 .padding(20.dp),
         ) {
             content()

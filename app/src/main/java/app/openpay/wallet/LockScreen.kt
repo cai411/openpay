@@ -50,6 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.openpay.wallet.designsystem.glass.GlassHairline
 import app.openpay.wallet.designsystem.glass.GlassSurface
+import app.openpay.wallet.designsystem.glass.ContentPanel
+import app.openpay.wallet.designsystem.glass.LiquidField
 import app.openpay.wallet.designsystem.glass.OpenPayPrimaryButton
 import app.openpay.wallet.designsystem.theme.OpenPayPalette
 import kotlinx.coroutines.launch
@@ -63,6 +65,7 @@ fun LockScreen(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
+    val scheme = MaterialTheme.colorScheme
     val interactionSource = remember { MutableInteractionSource() }
     var code by remember { mutableStateOf("") }
     val settings = state.settings
@@ -75,14 +78,15 @@ fun LockScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(Color(0xFFF1F6FB), Color(0xFFE4EEF7))))
+            .background(scheme.background)
             .clickable(interactionSource = interactionSource, indication = null, onClick = {}),
         contentAlignment = Alignment.Center,
     ) {
+        LiquidField(Modifier.matchParentSize())
         if (!hasAnyFactor) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                CircularProgressIndicator(color = OpenPayPalette.AccentBlue, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
-                Text("正在检查安全设置…", style = MaterialTheme.typography.bodyMedium, color = OpenPayPalette.InkSoft)
+                CircularProgressIndicator(color = scheme.primary, strokeWidth = 2.5.dp, modifier = Modifier.size(28.dp))
+                Text("正在检查安全设置…", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             }
             return@Box
         }
@@ -99,14 +103,13 @@ fun LockScreen(
                 modifier = Modifier
                     .size(74.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.5f))
-                    .border(1.dp, GlassHairline, CircleShape),
+                    .background(scheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Outlined.Lock,
                     contentDescription = null,
-                    tint = OpenPayPalette.Ink,
+                    tint = scheme.onPrimaryContainer,
                     modifier = Modifier.size(30.dp),
                 )
             }
@@ -114,20 +117,19 @@ fun LockScreen(
             Text(
                 text = "钱包已锁定",
                 style = MaterialTheme.typography.headlineMedium,
-                color = OpenPayPalette.Ink,
+                color = scheme.onBackground,
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = "验证身份后继续。卡片内容在你离开应用时已隐藏。",
                 style = MaterialTheme.typography.bodyMedium,
-                color = OpenPayPalette.InkSoft,
+                color = scheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(22.dp))
 
-            GlassSurface(
+            ContentPanel(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(28.dp),
                 contentPadding = PaddingValues(18.dp),
             ) {
                 if (settings.passkeyUnlockEnabled) {
@@ -144,7 +146,7 @@ fun LockScreen(
                         Text(
                             text = "通行密钥验证后端尚未配置，请使用其他已启用的方式。",
                             style = MaterialTheme.typography.bodySmall,
-                            color = OpenPayPalette.Warning,
+                            color = scheme.tertiary,
                         )
                     }
                     Spacer(Modifier.height(8.dp))
@@ -165,13 +167,13 @@ fun LockScreen(
                         Text(
                             text = "或输入 Google Authenticator 动态码",
                             style = MaterialTheme.typography.labelLarge,
-                            color = OpenPayPalette.InkSoft,
+                            color = scheme.onSurfaceVariant,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Outlined.Key, contentDescription = null, tint = OpenPayPalette.AccentBlue, modifier = Modifier.size(19.dp))
-                            Text("Google Authenticator 动态码", style = MaterialTheme.typography.titleMedium, color = OpenPayPalette.Ink)
+                            Icon(Icons.Outlined.Key, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(19.dp))
+                            Text("Google Authenticator 动态码", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -183,7 +185,7 @@ fun LockScreen(
                         singleLine = true,
                         enabled = !state.lockBusy,
                         textStyle = TextStyle(
-                            color = OpenPayPalette.Ink,
+                            color = scheme.onSurface,
                             fontSize = 20.sp,
                             lineHeight = 25.sp,
                             letterSpacing = 5.sp,
@@ -193,20 +195,20 @@ fun LockScreen(
                             imeAction = ImeAction.Done,
                             autoCorrectEnabled = false,
                         ),
-                        cursorBrush = SolidColor(OpenPayPalette.AccentBlue),
+                        cursorBrush = SolidColor(scheme.primary),
                         decorationBox = { innerTextField ->
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(54.dp)
                                     .clip(fieldShape)
-                                    .background(Color.White.copy(alpha = 0.72f))
-                                    .border(1.dp, GlassHairline, fieldShape)
+                                    .background(scheme.surfaceContainerLow)
+                                    .border(1.dp, scheme.outlineVariant, fieldShape)
                                     .padding(horizontal = 15.dp),
                                 contentAlignment = Alignment.CenterStart,
                             ) {
                                 if (code.isEmpty()) {
-                                    Text("6 位动态码", style = MaterialTheme.typography.bodyMedium, color = OpenPayPalette.Muted)
+                                    Text("6 位动态码", style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
                                 }
                                 innerTextField()
                             }
@@ -235,7 +237,7 @@ fun LockScreen(
                     Text(
                         text = state.lockNotice,
                         style = MaterialTheme.typography.bodySmall,
-                        color = OpenPayPalette.Danger,
+                        color = scheme.error,
                     )
                 }
             }
@@ -243,7 +245,7 @@ fun LockScreen(
             Text(
                 text = "卡片密钥由 Android Keystore 保护 · 本地数据默认离线",
                 style = MaterialTheme.typography.bodySmall,
-                color = OpenPayPalette.Muted,
+                color = scheme.onSurfaceVariant,
             )
         }
     }

@@ -16,7 +16,7 @@ openpay/
 │           ├── MainActivity.kt           # ComposeView + 原生后台隐私遮罩
 │           ├── AppContainer.kt           # 唯一装配点
 │           ├── OpenPayViewModel.kt         # 应用状态与安全操作编排（不含 CVV）
-│           ├── OpenPayApp.kt               # 页面导航、Haze 宿主、FLAG_SECURE、锁屏覆盖层
+│           ├── OpenPayApp.kt               # 页面导航与过渡宿主、FLAG_SECURE、锁屏覆盖层
 │           ├── LockScreen.kt
 │           └── PrivacyShieldView.kt
 ├── core/
@@ -51,7 +51,7 @@ openpay/
 │   ├── build.gradle.kts
 │   ├── src/main/java/.../designsystem/
 │   │   ├── theme/OpenPayTheme.kt
-│   │   ├── glass/{GlassSurface,LiquidBackground,GlassComponents}.kt
+│   │   ├── glass/{GlassSurface,LiquidField,GlassComponents,CopyableMessageText}.kt
 │   │   ├── secure/{EphemeralCvvBuffer,MaskedCvvField,QrCode}.kt
 │   │   └── card/CardFace.kt
 │   └── src/test/.../EphemeralCvvBufferTest.kt
@@ -76,7 +76,7 @@ openpay/
  ├─► :feature:wallet ──► :ui:designsystem ──► :core:model
  │        └──────────► :core:domain ──► :core:model
  ├─► :feature:security ─► :ui:designsystem, :core:domain, :core:model
- ├─► :ui:designsystem ──► :core:model + Haze
+ ├─► :ui:designsystem ──► :core:model + Compose + Backdrop
  ├─► :core:data ──► :core:domain, :core:model, :core:security
  ├─► :core:security ──► :core:domain, :core:model
  └─► :core:model, :core:domain
@@ -85,7 +85,7 @@ openpay/
 - `core:model`、`core:domain` 是纯 Kotlin/JVM，不依赖 Android；可以只跑 JUnit。
 - `ui:designsystem` 的玻璃组件、CVV 控件与卡面渲染只接收数据/回调，不访问 Keystore、Room、DataStore 或网络；但 CVV 控件需要 Android 的 `Lifecycle` 观察者，所以整个模块仍是 Android Library。
 - `feature:*` 只拿状态和动作接口；`feature:security` 的 `SecurityActions` 由 `OpenPayViewModel` 实现，页面不直接触碰 Credential Manager、Keystore 或 DataStore。
-- `app` 直接依赖 Room、Kotlinx Serialization、OkHttp、Haze 是因为这些类型出现在 `AppContainer` / `OpenPayApp` 的公开构造签名里；业务实现仍留在对应库模块。
+- `app` 直接依赖 Room、Kotlinx Serialization、OkHttp 是因为这些类型出现在 `AppContainer` 的公开构造签名里；页面过渡使用 Compose 动画 API，透镜渲染由 `:ui:designsystem` 通过 Backdrop 封装，业务实现仍留在对应库模块。
 - 资源只有一份真相：`core:model/src/main/resources/config/*.json` 作为 `app` 的 assets source；`ConfigAssetSource` 加载并校验它们。
 
 ## 3. 关键数据流
@@ -181,8 +181,13 @@ BIN 远程查询不写入任何数据；本地规则允许输入过程中识别�
 
 安全细节（CVV 清理、各 Keystore 别名、Passkey 后端前提、TOTP 生命周期、网络限制、验证结果）见 [SECURITY.md](SECURITY.md)。
 
-## 5. 玻璃材质与降级
+## 5. 材质、动效与降级
 
-- `GlassSurface` 用 Haze 的 `hazeEffect(state, HazeStyle(...))`：冷色半透明底、轻度 tint、`blurRadius = 26.dp`、少量 noise，再叠一条线性渐变高光细边。`LiquidBackground` 是 `hazeSource` 的冷雾渐变 + 三条缓慢移动的柔光，周期 20–31 秒。
-- `rememberGlassTier()`：API 31+ 且非 `ActivityManager.isLowRamDevice` 使用 `FULL`（真实 Haze 模糊）；API < 31 或低内存设备使用 `LITE`（`GlassFallback` 不透明磨砂底色，保留所有布局、交互与安全控件）。预览或未提供 `HazeState` 时也自动走实色回退。
-- Haze 只承担材质；不引入 `Backdrop` 之类额外库。选择 Haze 1.6.10 的原因是它在当前 Kotlin/Compose 版本下编译通过、直接从 Compose 背景采样，便于按设备能力做低端回退，也不需要额外权限。真机渲染尚未验证。
+完整的设计规格与参数见 [UI_DIRECTION.md](UI_DIRECTION.md)。这里记录分层职责与兼容边界：
+
+- **记录层与消费方**：`OpenPayApp` 在根组合点提供 `LocalGlassTier`、`LocalReduceMotion`，并用 `AnimatedContent` 负责页面切换；它不再持有任何模糊状态。每个页面的 `GlassScreen` 创建自己的 `LayerBackdrop`，把 `LiquidField` 与实体内容一起记录，再把顶部浮动按钮、FAB 或底部胶囊导航放到记录层之外作为玻璃消费方。玻璃不嵌在另一个玻璃里。
+- **实体内容层**：卡面、表单、分组、信息行、对话框都是不透明 M3 Surface，细边、无投影。颜色/字体/圆角由 `OpenPayTheme` 令牌提供；卡面配色继续来自 JSON 主题。`GlassSurface` 文件保留旧公开签名的实体兼容层，业务页面不需要知道自己渲染在什么材质上。
+- **透镜与光膜**：`LiquidGlass` 用 Backdrop `drawBackdrop` 采样记录层：薄模糊、`colorControls`、`FULL` 档 `lens` 折射与色散、高光描边、轻投影、自绘方向性液态高光与约 7.6 秒扫光，以及按压弹簧缩放/下沉。`GlassIconButton`、`GlassPrimaryAction`、`GlassNavigationBar` 共享这一材质。版本固定为 `2.0.0-alpha03` 是当前 `compileSdk 36` 的兼容上限；稳定版 2.0.0 需要 SDK 37/更新的构建工具链，必须整体迁移并真机验证后才能换。
+- **环境与卡片动效**：`LiquidField` 绘制暖纸色底和低饱和青/砂色光池；`CardFace` 由 JSON 色板驱动扫光与液态色块，并保留图片/发卡行素材上的光泽。所有持续动画仅在绘制阶段读取时间，不驱动业务状态重组。
+- **降级**：`rememberGlassTier()` 在 API 33+ 且非低内存设备选择 `FULL`；API 31–32 或低内存设备选 `LITE`（保留模糊与按压反馈，关闭透镜与动态光膜）；API < 31 或没有活动 backdrop 时使用实心胶囊与细边。`LocalReduceMotion` 在应用启动时读取系统动画倍率；为真时页面只淡入淡出、按压无弹簧、卡面与光池停摄，导航选中色直接切换（运行中改设置需重新进入应用才重新读取）。
+- **可用性边界**：JVM 编译与单元测试只能验证代码契约和业务算法；真实 GPU 折射、色散、不同厂商的 RenderEffect 行为与帧率必须真机验收。构建与测试结果见 README。

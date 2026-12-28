@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -29,8 +30,13 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.Icon
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,6 +64,11 @@ import androidx.compose.ui.unit.sp
 import app.openpay.wallet.designsystem.card.CardFace
 import app.openpay.wallet.designsystem.card.toFaceData
 import app.openpay.wallet.designsystem.glass.CopyableMessageText
+import app.openpay.wallet.designsystem.glass.ContentPanel
+import app.openpay.wallet.designsystem.glass.GlassScreen
+import app.openpay.wallet.designsystem.glass.GlassTopBar
+import app.openpay.wallet.designsystem.glass.glassBottomInset
+import app.openpay.wallet.designsystem.glass.glassContentTopPadding
 import app.openpay.wallet.designsystem.glass.GlassHairline
 import app.openpay.wallet.designsystem.glass.GlassSurface
 import app.openpay.wallet.designsystem.glass.OpenPayIconButton
@@ -199,110 +210,111 @@ fun AddEditScreen(
         ?: if (draft.customFaceId != null && draft.customFaceId == initial?.customFaceId) initialCustomFaceBytes else null
     val previewDraft = draft.copy(customFaceId = draft.customFaceId ?: if (pendingFaceBytes != null) "pending" else null)
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 36.dp),
+    GlassScreen(
+        modifier = modifier,
+        topBar = {
+            GlassTopBar(onBack = if (saving) null else onBack)
+        },
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(top = glassContentTopPadding(), bottom = glassBottomInset() + 28.dp),
         ) {
-            OpenPayIconButton(
-                icon = Icons.AutoMirrored.Outlined.ArrowBack,
-                contentDescription = "返回",
-                onClick = onBack,
-            )
-            Column {
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
                 Text(
                     text = if (isEditing) "编辑卡片" else "添加卡片",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = OpenPayPalette.Ink,
+                    style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
                 Text(
-                    text = "敏感信息在写入前由设备密钥加密",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = OpenPayPalette.InkSoft,
+                    text = "卡号在本机加密保存，安全码不落盘、不上传。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
+            Spacer(Modifier.height(18.dp))
 
-        CardFace(
-            data = previewDraft.toFaceData(),
-            catalog = catalog,
-            resolver = resolver,
-            modifier = Modifier.padding(horizontal = 22.dp),
-            customFaceBytes = previewCustomBytes,
-            issuerArtBytes = draft.issuerId?.let(issuerArt::get),
-            revealSensitive = false,
-        )
+            CardFace(
+                data = previewDraft.toFaceData(),
+                catalog = catalog,
+                resolver = resolver,
+                modifier = Modifier.padding(horizontal = 20.dp),
+                customFaceBytes = previewCustomBytes,
+                issuerArtBytes = draft.issuerId?.let(issuerArt::get),
+                revealSensitive = false,
+            )
 
-        Spacer(Modifier.height(14.dp))
-        GlassSurface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(24.dp),
-            contentPadding = PaddingValues(16.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+            Spacer(Modifier.height(16.dp))
+            ContentPanel(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                contentPadding = PaddingValues(18.dp),
             ) {
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("卡面", style = MaterialTheme.typography.titleMedium, color = OpenPayPalette.Ink)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "卡面",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                     Text(
                         "自定义图片 → 发卡行专属 → 卡组织默认",
                         style = MaterialTheme.typography.bodySmall,
-                        color = OpenPayPalette.Muted,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+                OpenPayPrimaryButton(
+                    text = if (faceProcessing) "正在处理图片…" else "选择本地图片",
+                    onClick = { pickFaceLauncher.launch("image/*") },
+                    modifier = Modifier.fillMaxWidth(),
+                    enabled = !faceProcessing,
+                    icon = Icons.Outlined.PhotoLibrary,
+                    filled = false,
+                )
+                val hasPreviewCustomFace = previewCustomBytes != null || previewDraft.customFaceId != null
+                if (hasPreviewCustomFace) {
+                    Spacer(Modifier.height(8.dp))
+                    OpenPayPrimaryButton(
+                        text = "移除自定义卡面",
+                        onClick = {
+                            pendingFaceBytes = null
+                            draft = draft.copy(customFaceId = null)
+                            faceError = null
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !faceProcessing,
+                        filled = false,
+                    )
+                }
+                if (faceError != null) {
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        faceError!!,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
                     )
                 }
             }
-            Spacer(Modifier.height(12.dp))
-            OpenPayPrimaryButton(
-                text = if (faceProcessing) "正在处理图片…" else "选择本地图片",
-                onClick = { pickFaceLauncher.launch("image/*") },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !faceProcessing,
-                icon = Icons.Outlined.PhotoLibrary,
-                filled = false,
-            )
-            val hasPreviewCustomFace = previewCustomBytes != null || previewDraft.customFaceId != null
-            if (hasPreviewCustomFace) {
-                Spacer(Modifier.height(8.dp))
-                OpenPayPrimaryButton(
-                    text = "移除自定义卡面",
-                    onClick = {
-                        pendingFaceBytes = null
-                        draft = draft.copy(customFaceId = null)
-                        faceError = null
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !faceProcessing,
-                    filled = false,
-                )
-            }
-            if (faceError != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(faceError!!, style = MaterialTheme.typography.bodySmall, color = OpenPayPalette.Danger)
-            }
-        }
 
-        Spacer(Modifier.height(16.dp))
-        GlassSurface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            shape = RoundedCornerShape(28.dp),
-            contentPadding = PaddingValues(18.dp),
-        ) {
-            Text("卡片信息", style = MaterialTheme.typography.titleLarge, color = OpenPayPalette.Ink)
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(12.dp))
+            ContentPanel(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp),
+                contentPadding = PaddingValues(18.dp),
+            ) {
+                Text(
+                    "卡片信息",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Spacer(Modifier.height(14.dp))
             OpenPayField(
                 value = draft.pan,
                 onValueChange = ::onPanChanged,
@@ -323,7 +335,7 @@ fun AddEditScreen(
                 Text(
                     text = "识别到示例发卡行规则：Gate 虚拟卡的 BIN 范围是虚构示例，仅用于展示卡面解析。",
                     style = MaterialTheme.typography.bodySmall,
-                    color = OpenPayPalette.Warning,
+                    color = MaterialTheme.colorScheme.tertiary,
                 )
             }
             Spacer(Modifier.height(12.dp))
@@ -360,7 +372,7 @@ fun AddEditScreen(
             if (attemptedSave) {
                 validation.error(CardField.EXPIRY)?.let { message ->
                     Spacer(Modifier.height(6.dp))
-                    Text(message, style = MaterialTheme.typography.bodySmall, color = OpenPayPalette.Danger)
+                    Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -402,7 +414,7 @@ fun AddEditScreen(
             )
 
             Spacer(Modifier.height(16.dp))
-            Text("卡组织", style = MaterialTheme.typography.labelLarge, color = OpenPayPalette.InkSoft)
+            Text("卡组织", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
             ChoiceRow(
                 options = catalog.schemes.map { it.id to it.displayName },
@@ -410,7 +422,7 @@ fun AddEditScreen(
                 onSelect = { id -> draft = draft.copy(schemeId = id) },
             )
             Spacer(Modifier.height(12.dp))
-            Text("卡种", style = MaterialTheme.typography.labelLarge, color = OpenPayPalette.InkSoft)
+            Text("卡种", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))
             ChoiceRow(
                 options = catalog.kinds.sortedBy { it.order }.map { it.id to it.displayName },
@@ -423,30 +435,26 @@ fun AddEditScreen(
             Text(
                 text = "发卡行：${issuerDisplay ?: "未识别（使用卡组织默认卡面）"}",
                 style = MaterialTheme.typography.bodySmall,
-                color = OpenPayPalette.Muted,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
 
         Spacer(Modifier.height(16.dp))
-        Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-            Text("CVV / CVC / CID 临时输入", style = MaterialTheme.typography.titleLarge, color = OpenPayPalette.Ink)
-            Spacer(Modifier.height(4.dp))
-            Text(
-                "${cvvScheme?.displayName ?: "当前卡种"}：需输入 $cvvDigits 位安全码（位数为卡组织配置项）。只用于你本人核对卡面，可选且不会保存。",
-                style = MaterialTheme.typography.bodySmall,
-                color = OpenPayPalette.InkSoft,
-            )
-            Spacer(Modifier.height(10.dp))
-            MaskedCvvField(digitCount = cvvDigits, modifier = Modifier.fillMaxWidth())
-        }
+        // The field owns its in-memory buffer; this screen never receives the CVV value.
+        MaskedCvvField(
+            digitCount = cvvDigits,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp),
+        )
 
         if (attemptedSave && !validation.isValid) {
             Spacer(Modifier.height(14.dp))
             CopyableMessageText(
                 text = "请先修正以下问题：\n" + validation.errors.values.joinToString("\n"),
                 style = MaterialTheme.typography.bodyMedium,
-                color = OpenPayPalette.Danger,
-                modifier = Modifier.padding(horizontal = 22.dp),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
         if (saveError != null) {
@@ -454,74 +462,90 @@ fun AddEditScreen(
             CopyableMessageText(
                 text = saveError!!,
                 style = MaterialTheme.typography.bodyMedium,
-                color = OpenPayPalette.Danger,
-                modifier = Modifier.padding(horizontal = 22.dp),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 20.dp),
             )
         }
 
-        Spacer(Modifier.height(20.dp))
-        OpenPayPrimaryButton(
-            text = when {
-                saving -> "正在加密保存…"
-                isEditing -> "保存修改"
-                else -> "保存卡片"
-            },
+        Spacer(Modifier.height(22.dp))
+        Button(
             onClick = {
                 attemptedSave = true
                 saveError = null
                 val currentValidation = CardValidator.validate(draft, catalog)
-                if (!currentValidation.isValid) return@OpenPayPrimaryButton
-                saving = true
-                scope.launch {
-                    val prepared = draft.copy(
-                        kindId = draft.kindId ?: identification.kindId,
-                        schemeId = draft.schemeId ?: identification.schemeId,
-                        issuerId = draft.issuerId ?: identification.issuerId,
-                        issuerName = draft.issuerName ?: catalog.issuer(identification.issuerId)?.displayName,
-                    )
-                    val result = try {
-                        onSave(prepared, pendingFaceBytes)
-                    } catch (error: CancellationException) {
+                if (currentValidation.isValid) {
+                    saving = true
+                    scope.launch {
+                        val prepared = draft.copy(
+                            kindId = draft.kindId ?: identification.kindId,
+                            schemeId = draft.schemeId ?: identification.schemeId,
+                            issuerId = draft.issuerId ?: identification.issuerId,
+                            issuerName = draft.issuerName ?: catalog.issuer(identification.issuerId)?.displayName,
+                        )
+                        val result = try {
+                            onSave(prepared, pendingFaceBytes)
+                        } catch (error: CancellationException) {
+                            saving = false
+                            throw error
+                        } catch (error: SecurityException) {
+                            CardSaveResult.Failed("保存失败（${error.javaClass.simpleName}）。系统拒绝了本地存储或密钥访问，卡片信息未写入。")
+                        } catch (error: Exception) {
+                            CardSaveResult.Failed("保存失败（${error.javaClass.simpleName}）。卡片信息未写入，请重试。")
+                        }
                         saving = false
-                        throw error
-                    } catch (error: SecurityException) {
-                        CardSaveResult.Failed("保存失败（${error.javaClass.simpleName}）。系统拒绝了本地存储或密钥访问，卡片信息未写入。")
-                    } catch (error: Exception) {
-                        CardSaveResult.Failed("保存失败（${error.javaClass.simpleName}）。卡片信息未写入，请重试。")
-                    }
-                    saving = false
-                    when (result) {
-                        is CardSaveResult.Saved -> {
-                            pendingFaceBytes?.fill(0)
-                            pendingFaceBytes = null
-                            onSaved(result.id)
-                        }
-                        is CardSaveResult.Invalid -> {
-                            attemptedSave = true
-                            saveError = "保存被表单校验拦截：\n" + result.messages.joinToString("\n")
-                        }
-                        is CardSaveResult.Failed -> {
-                            saveError = result.message
+                        when (result) {
+                            is CardSaveResult.Saved -> {
+                                pendingFaceBytes?.fill(0)
+                                pendingFaceBytes = null
+                                onSaved(result.id)
+                            }
+                            is CardSaveResult.Invalid -> {
+                                attemptedSave = true
+                                saveError = "保存被表单校验拦截：\n" + result.messages.joinToString("\n")
+                            }
+                            is CardSaveResult.Failed -> {
+                                saveError = result.message
+                            }
                         }
                     }
                 }
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp),
             enabled = !saving && !faceProcessing,
-            icon = Icons.Outlined.CheckCircle,
-        )
-        Spacer(Modifier.height(8.dp))
-        OpenPayPrimaryButton(
-            text = "取消并返回",
-            onClick = onBack,
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            ),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 20.dp)
+                .height(54.dp),
+        ) {
+            Icon(Icons.Outlined.CheckCircle, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = when {
+                    saving -> "正在加密保存…"
+                    isEditing -> "保存修改"
+                    else -> "保存卡片"
+                },
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        TextButton(
+            onClick = onBack,
             enabled = !saving,
-            filled = false,
-        )
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .height(48.dp),
+        ) {
+            Text("取消并返回", style = MaterialTheme.typography.labelLarge)
+        }
+        }
     }
 }
 
@@ -554,6 +578,7 @@ private fun ChoiceRow(
     selectedId: String?,
     onSelect: (String) -> Unit,
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -562,21 +587,18 @@ private fun ChoiceRow(
     ) {
         options.forEach { (id, label) ->
             val selected = id == selectedId
-            val shape = RoundedCornerShape(50)
-            Box(
-                modifier = Modifier
-                    .clip(shape)
-                    .background(if (selected) OpenPayPalette.Ink else Color.White.copy(alpha = 0.45f))
-                    .then(if (selected) Modifier else Modifier.border(1.dp, GlassHairline, shape))
-                    .clickable { onSelect(id) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (selected) Color.White else OpenPayPalette.InkSoft,
-                )
-            }
+            FilterChip(
+                selected = selected,
+                onClick = { onSelect(id) },
+                label = { Text(label, style = MaterialTheme.typography.labelLarge) },
+                shape = RoundedCornerShape(12.dp),
+                colors = FilterChipDefaults.filterChipColors(
+                    containerColor = scheme.surfaceContainerLow,
+                    labelColor = scheme.onSurfaceVariant,
+                    selectedContainerColor = scheme.primary,
+                    selectedLabelColor = scheme.onPrimary,
+                ),
+            )
         }
     }
 }
@@ -596,9 +618,10 @@ private fun OpenPayField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(12.dp)
     Column(modifier = modifier) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = OpenPayPalette.InkSoft)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         Spacer(Modifier.height(5.dp))
         BasicTextField(
             value = value,
@@ -606,25 +629,20 @@ private fun OpenPayField(
             modifier = Modifier.fillMaxWidth(),
             singleLine = singleLine,
             maxLines = maxLines,
-            textStyle = TextStyle(
-                color = OpenPayPalette.Ink,
-                fontSize = 16.sp,
-                lineHeight = 23.sp,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.SansSerif,
-            ),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
             keyboardOptions = keyboardOptions,
             visualTransformation = visualTransformation,
-            cursorBrush = SolidColor(OpenPayPalette.AccentBlue),
+            cursorBrush = SolidColor(scheme.primary),
             decorationBox = { innerTextField ->
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(min = if (minHeight > 0.dp) minHeight else 48.dp)
                         .clip(shape)
-                        .background(Color.White.copy(alpha = 0.46f))
+                        .background(scheme.surfaceContainerLow)
                         .border(
                             width = 1.dp,
-                            brush = if (error != null) SolidColor(OpenPayPalette.Danger.copy(alpha = 0.55f)) else GlassHairline,
+                            brush = SolidColor(if (error != null) scheme.error else scheme.outlineVariant),
                             shape = shape,
                         )
                         .padding(horizontal = 14.dp, vertical = 13.dp),
@@ -634,7 +652,7 @@ private fun OpenPayField(
                         Text(
                             text = placeholder,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = OpenPayPalette.Muted,
+                            color = scheme.onSurfaceVariant,
                         )
                     }
                     innerTextField()
@@ -643,10 +661,10 @@ private fun OpenPayField(
         )
         if (error != null) {
             Spacer(Modifier.height(5.dp))
-            Text(error, style = MaterialTheme.typography.bodySmall, color = OpenPayPalette.Danger)
+            Text(error, style = MaterialTheme.typography.bodySmall, color = scheme.error)
         } else if (!helper.isNullOrBlank()) {
             Spacer(Modifier.height(5.dp))
-            Text(helper, style = MaterialTheme.typography.bodySmall, color = OpenPayPalette.Muted)
+            Text(helper, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
         }
     }
 }

@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -136,8 +137,8 @@ fun MaskedCvvField(digitCount: Int, modifier: Modifier = Modifier) {
                     .fillMaxWidth()
                     .height(62.dp)
                     .clip(slotShape)
-                    .background(Color.White.copy(alpha = 0.42f))
-                    .border(width = 1.dp, brush = GlassHairline, shape = slotShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .border(width = 1.dp, brush = SolidColor(GlassHairline), shape = slotShape)
                     .semantics { contentDescription = stateDescription }
                     .pointerInput(buffer) {
                         awaitEachGesture {
@@ -160,7 +161,7 @@ fun MaskedCvvField(digitCount: Int, modifier: Modifier = Modifier) {
                             .weight(1f)
                             .height(46.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.36f)),
+                            .background(MaterialTheme.colorScheme.surface),
                         contentAlignment = Alignment.Center,
                     ) {
                         CvvSlotCanvas(
@@ -180,7 +181,7 @@ fun MaskedCvvField(digitCount: Int, modifier: Modifier = Modifier) {
             )
 
             val keyShape = RoundedCornerShape(14.dp)
-            val keyBackground = Color.White.copy(alpha = 0.44f)
+            val keyBackground = MaterialTheme.colorScheme.surfaceContainerHigh
             val digitRows = listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, 9))
             digitRows.forEach { rowDigits ->
                 Row(
@@ -279,7 +280,7 @@ private fun CvvKey(
             .height(46.dp)
             .clip(shape)
             .background(background)
-            .border(1.dp, Color.White.copy(alpha = 0.55f), shape)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
             .semantics { contentDescription = description }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
